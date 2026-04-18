@@ -1,0 +1,9 @@
+{
+  "name": "calculadora-cuota-nivelada",
+  "version": "1.0.0",
+  "description": "Calculadora de cuota nivelada para préstamos con amortización fija",
+  "private": true,
+  "scripts": {},
+  "keywords": [],
+  "license": "ISC"
+}

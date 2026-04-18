@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Calculadora de cuota nivelada para préstamos. Genera tabla de amortización completa.">
+  <meta name="theme-color" content="#1a56db">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Calculadora de Cuota Nivelada</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.svg">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --primary-light: #dbeafe;
+      --success: #16a34a;
+      --success-light: #dcfce7;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    /* ===== DARK THEME (default) ===== */
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary-light: #1e3a5f;
+      --header-bg: #1e293b;
+      --table-hover: rgba(59,130,246,0.1);
+      --table-header: #1e3a5f;
+      --banner-bg: #422006;
+      --banner-text: #fbbf24;
+      --install-bg: #052e16;
+      --install-text: #4ade80;
+      --input-bg: #0f172a;
+      --result-bg: #1e3a5f;
+      --summary-bg: #334155;
+    }
+
+    /* ===== LIGHT THEME ===== */
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary-light: #dbeafe;
+      --header-bg: var(--primary);
+      --table-hover: #eff6ff;
+      --table-header: var(--primary);
+      --banner-bg: #fef3c7;
+      --banner-text: #92400e;
+      --install-bg: #dcfce7;
+      --install-text: #166534;
+      --input-bg: #ffffff;
+      --result-bg: #dbeafe;
+      --summary-bg: #f1f5f9;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-text-size-adjust: 100%;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--header-bg);
+      color: white;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    [data-theme="dark"] .app-header { border-bottom: 1px solid var(--border); }
+
+    .app-header h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      flex: 1;
+      text-align: center;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Toggle buttons */
+    .toggle-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      min-height: 36px;
+      min-width: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+      font-weight: 500;
+    }
+
+    .toggle-btn:hover { background: rgba(255,255,255,0.25); }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px 16px 100px;
+    }
+
+    /* Progress Steps */
+    .progress {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+      align-items: center;
+    }
+
+    .progress-step {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 2px solid var(--border);
+      color: var(--text-muted);
+      background: var(--surface);
+      transition: all 0.3s ease;
+    }
+
+    .progress-step.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: white;
+    }
+
+    .progress-step.done {
+      border-color: var(--success);
+      background: var(--success);
+      color: white;
+    }
+
+    .progress-line {
+      width: 30px;
+      height: 2px;
+      background: var(--border);
+      transition: background 0.3s ease;
+    }
+
+    .progress-line.done { background: var(--success); }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 4px; }
+    .card-subtitle { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 20px; }
+
+    /* Form Elements */
+    .input-group { margin-bottom: 16px; }
+
+    .input-group label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrapper input {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1.1rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--input-bg);
+      color: var(--text);
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .input-wrapper input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 16px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+      pointer-events: none;
+    }
+
+    .input-hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+
+    .input-error {
+      font-size: 0.8rem;
+      color: #ef4444;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .input-error.visible { display: block; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all 0.2s;
+      min-height: 48px;
+      min-width: 48px;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      width: 100%;
+    }
+
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { background: #475569; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      width: 100%;
+    }
+
+    .btn-secondary:hover { background: var(--primary-light); }
+
+    .btn-row { display: flex; gap: 12px; margin-top: 20px; }
+    .btn-row .btn { flex: 1; }
+
+    /* Steps */
+    .step { display: none; animation: fadeIn 0.3s ease; }
+    .step.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Results */
+    .result-highlight {
+      background: var(--result-bg);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .result-highlight .label { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px; }
+    .result-highlight .value { font-size: 1.8rem; font-weight: 700; color: var(--primary); }
+    .result-highlight .sub-value { font-size: 0.9rem; color: var(--text-muted); margin-top: 4px; }
+
+    .result-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .summary-item {
+      background: var(--summary-bg);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .summary-item .label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 2px; }
+    .summary-item .value { font-size: 1rem; font-weight: 600; }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-top: 16px;
+    }
+
+    .table-container table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 500px;
+    }
+
+    .table-container thead {
+      background: var(--table-header);
+      color: white;
+      position: sticky;
+      top: 0;
+    }
+
+    .table-container th {
+      padding: 10px 8px;
+      text-align: right;
+      font-weight: 600;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .table-container th:first-child { text-align: center; }
+
+    .table-container td {
+      padding: 8px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-container td:first-child {
+      text-align: center;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .table-container tbody tr:hover { background: var(--table-hover); }
+    .table-container tbody tr:last-child td { border-bottom: none; }
+    .table-container tbody tr.row-initial { background: var(--surface-alt); font-weight: 600; }
+
+    /* Banners */
+    .browser-banner {
+      display: none;
+      background: var(--banner-bg);
+      color: var(--banner-text);
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .browser-banner a { color: var(--banner-text); font-weight: 600; }
+
+    .install-banner {
+      display: none;
+      background: var(--install-bg);
+      color: var(--install-text);
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* Export button */
+    .btn-export {
+      background: #059669;
+      color: white;
+      width: 100%;
+    }
+
+    .btn-export:hover { background: #047857; }
+
+    /* Print / PDF styles */
+    @media print {
+      *, *::before, *::after {
+        color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      html, body {
+        background: white !important;
+        color: #1e293b !important;
+        font-size: 11px !important;
+        line-height: 1.4 !important;
+      }
+
+      .app-header, .progress, .browser-banner, .install-banner, .no-print {
+        display: none !important;
+      }
+
+      .container {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+
+      .step { display: none !important; }
+      .step#step4 { display: block !important; }
+
+      .card {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin-bottom: 16px !important;
+        background: white !important;
+        break-inside: avoid;
+      }
+
+      .card-title {
+        font-size: 14px !important;
+        margin-bottom: 8px !important;
+      }
+
+      .card-subtitle {
+        font-size: 11px !important;
+        color: #475569 !important;
+      }
+
+      /* Print header */
+      .print-header {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #1e293b;
+      }
+
+      .print-header h2 {
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+
+      .print-header p {
+        font-size: 10px;
+        color: #64748b;
+      }
+
+      .result-highlight {
+        background: #f1f5f9 !important;
+        padding: 12px !important;
+        margin-bottom: 12px !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+      }
+
+      .result-highlight .value {
+        font-size: 20px !important;
+        color: #1e40af !important;
+      }
+
+      .result-highlight .label,
+      .result-highlight .sub-value {
+        color: #475569 !important;
+        font-size: 10px !important;
+      }
+
+      .result-summary {
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+      }
+
+      .summary-item {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0;
+        padding: 8px !important;
+      }
+
+      .summary-item .label {
+        font-size: 9px !important;
+        color: #64748b !important;
+      }
+
+      .summary-item .value {
+        font-size: 11px !important;
+        color: #1e293b !important;
+      }
+
+      .table-container {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        overflow: visible !important;
+        margin-top: 8px !important;
+      }
+
+      .table-container table {
+        font-size: 9px !important;
+        min-width: unset !important;
+      }
+
+      .table-container thead {
+        background: #1e40af !important;
+      }
+
+      .table-container th {
+        padding: 6px 4px !important;
+        font-size: 8px !important;
+      }
+
+      .table-container td {
+        padding: 4px !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        color: #1e293b !important;
+      }
+
+      .table-container td:first-child {
+        color: #64748b !important;
+      }
+
+      .table-container tbody tr:hover {
+        background: transparent !important;
+      }
+
+      .table-container tbody tr.row-initial {
+        background: #f1f5f9 !important;
+      }
+
+      /* Print footer */
+      .print-footer {
+        display: block !important;
+        text-align: center;
+        margin-top: 16px;
+        padding-top: 8px;
+        border-top: 1px solid #cbd5e1;
+        font-size: 8px;
+        color: #94a3b8;
+      }
+    }
+
+    /* Hide print-only elements on screen */
+    .print-header, .print-footer { display: none; }
+  </style>
+</head>
+<body>
+  <div class="browser-banner" id="browserBanner">
+    <span data-i18n="banner.webview"></span>
+    <a href="#" id="openInBrowser" data-i18n="banner.open"></a>
+  </div>
+
+  <div class="install-banner" id="installBanner" role="button" tabindex="0" data-i18n="banner.install"></div>
+
+  <header class="app-header">
+    <div style="width:80px"></div>
+    <h1 data-i18n="app.title">📊 Calculadora de Cuota Nivelada</h1>
+    <div class="header-controls">
+      <button class="toggle-btn" id="langToggle" aria-label="Cambiar idioma" title="Cambiar idioma">EN</button>
+      <button class="toggle-btn" id="themeToggle" aria-label="Cambiar tema" title="Cambiar tema">☀️</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="progress" aria-label="Progreso">
+      <div class="progress-step active" id="ps1">1</div>
+      <div class="progress-line" id="pl1"></div>
+      <div class="progress-step" id="ps2">2</div>
+      <div class="progress-line" id="pl2"></div>
+      <div class="progress-step" id="ps3">3</div>
+      <div class="progress-line" id="pl3"></div>
+      <div class="progress-step" id="ps4">4</div>
+    </nav>
+
+    <!-- Step 1: Monto -->
+    <section class="step active" id="step1">
+      <div class="card">
+        <h2 class="card-title" data-i18n="step1.title">Monto a financiar</h2>
+        <p class="card-subtitle" data-i18n="step1.subtitle">Ingresa el monto total del préstamo</p>
+        <div class="input-group">
+          <label for="monto" data-i18n="step1.label">Monto</label>
+          <div class="input-wrapper">
+            <input type="number" id="monto" inputmode="decimal" placeholder="5000.00" min="1" step="0.01" autocomplete="off">
+          </div>
+          <p class="input-hint" data-i18n="step1.hint">Ejemplo: 5000, 10000, 25000</p>
+          <p class="input-error" id="montoError" data-i18n="step1.error">Ingresa un monto mayor a 0</p>
+        </div>
+        <button class="btn btn-primary" id="btn1Next" disabled data-i18n="btn.next">Siguiente →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Interés -->
+    <section class="step" id="step2">
+      <div class="card">
+        <h2 class="card-title" data-i18n="step2.title">Tasa de interés anual</h2>
+        <p class="card-subtitle" data-i18n="step2.subtitle">Ingresa el porcentaje de interés anual del préstamo</p>
+        <div class="input-group">
+          <label for="interes" data-i18n="step2.label">Interés anual</label>
+          <div class="input-wrapper">
+            <input type="number" id="interes" inputmode="decimal" placeholder="8" min="0.01" max="100" step="0.01" autocomplete="off">
+            <span class="input-suffix">%</span>
+          </div>
+          <p class="input-hint" data-i18n="step2.hint">Ejemplo: 8, 12.5, 18</p>
+          <p class="input-error" id="interesError" data-i18n="step2.error">Ingresa un porcentaje entre 0.01 y 100</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="btn2Back" data-i18n="btn.back">← Atrás</button>
+          <button class="btn btn-primary" id="btn2Next" disabled data-i18n="btn.next">Siguiente →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: Período -->
+    <section class="step" id="step3">
+      <div class="card">
+        <h2 class="card-title" data-i18n="step3.title">Período del préstamo</h2>
+        <p class="card-subtitle" data-i18n="step3.subtitle">Ingresa la cantidad de meses para pagar</p>
+        <div class="input-group">
+          <label for="periodo" data-i18n="step3.label">Meses</label>
+          <div class="input-wrapper">
+            <input type="number" id="periodo" inputmode="numeric" placeholder="60" min="1" max="600" step="1" autocomplete="off">
+            <span class="input-suffix" data-i18n="step3.suffix">meses</span>
+          </div>
+          <p class="input-hint" data-i18n="step3.hint">Ejemplo: 12, 24, 36, 60, 120</p>
+          <p class="input-error" id="periodoError" data-i18n="step3.error">Ingresa entre 1 y 600 meses</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="btn3Back" data-i18n="btn.back">← Atrás</button>
+          <button class="btn btn-primary" id="btn3Next" disabled data-i18n="btn.calc">Calcular 📊</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: Resultados -->
+    <section class="step" id="step4">
+      <div class="print-header">
+        <h2 id="printTitle">📊 Tabla de Amortización — Cuota Nivelada</h2>
+        <p id="printSubtitle"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" data-i18n="step4.title">Resultado</h2>
+        <p class="card-subtitle" id="resultSubtitle"></p>
+
+        <div class="result-highlight">
+          <div class="label" data-i18n="result.monthly">Cuota mensual</div>
+          <div class="value" id="cuotaMensual"></div>
+          <div class="sub-value"><span data-i18n="result.biweekly">Quincenal</span>: <strong id="cuotaQuincenal"></strong></div>
+        </div>
+
+        <div class="result-summary">
+          <div class="summary-item">
+            <div class="label" data-i18n="result.amount">Monto financiado</div>
+            <div class="value" id="resumenMonto"></div>
+          </div>
+          <div class="summary-item">
+            <div class="label" data-i18n="result.total">Total a pagar</div>
+            <div class="value" id="resumenTotal"></div>
+          </div>
+          <div class="summary-item">
+            <div class="label" data-i18n="result.interest">Total intereses</div>
+            <div class="value" id="resumenIntereses"></div>
+          </div>
+          <div class="summary-item">
+            <div class="label" data-i18n="result.rateterm">Tasa / Plazo</div>
+            <div class="value" id="resumenTasa"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" data-i18n="table.title">Tabla de Amortización</h2>
+        <div class="table-container" id="tablaContainer"></div>
+      </div>
+
+      <button class="btn btn-export no-print" id="btnExport" data-i18n="btn.export" style="margin-top: 16px;">
+        📄 Exportar PDF
+      </button>
+
+      <div class="btn-row no-print" style="margin-top: 12px;">
+        <button class="btn btn-secondary" id="btn4Back" data-i18n="btn.modify">← Modificar</button>
+        <button class="btn btn-primary" id="btn4New" data-i18n="btn.new">Nuevo cálculo</button>
+      </div>
+
+      <div class="print-footer">
+        <span id="printFooter"></span>
+      </div>
+    </section>
+  </main>
+  <script>
+  (function () {
+    'use strict';
+
+    // =============================================
+    // TRANSLATIONS
+    // =============================================
+    var T = {
+      es: {
+        'app.title': '📊 Calculadora de Cuota Nivelada',
+        'banner.webview': 'Para mejor experiencia ',
+        'banner.open': 'abre en tu navegador ↗',
+        'banner.install': '📲 Instalar app en tu dispositivo',
+        'step1.title': 'Monto a financiar',
+        'step1.subtitle': 'Ingresa el monto total del préstamo',
+        'step1.label': 'Monto',
+        'step1.hint': 'Ejemplo: 5000, 10000, 25000',
+        'step1.error': 'Ingresa un monto mayor a 0',
+        'step2.title': 'Tasa de interés anual',
+        'step2.subtitle': 'Ingresa el porcentaje de interés anual del préstamo',
+        'step2.label': 'Interés anual',
+        'step2.hint': 'Ejemplo: 8, 12.5, 18',
+        'step2.error': 'Ingresa un porcentaje entre 0.01 y 100',
+        'step3.title': 'Período del préstamo',
+        'step3.subtitle': 'Ingresa la cantidad de meses para pagar',
+        'step3.label': 'Meses',
+        'step3.suffix': 'meses',
+        'step3.hint': 'Ejemplo: 12, 24, 36, 60, 120',
+        'step3.error': 'Ingresa entre 1 y 600 meses',
+        'step4.title': 'Resultado',
+        'result.monthly': 'Cuota mensual',
+        'result.biweekly': 'Quincenal',
+        'result.amount': 'Monto financiado',
+        'result.total': 'Total a pagar',
+        'result.interest': 'Total intereses',
+        'result.rateterm': 'Tasa / Plazo',
+        'table.title': 'Tabla de Amortización',
+        'table.period': '#',
+        'table.principal': 'Abono Capital',
+        'table.monthlyInt': 'Interés',
+        'table.accumInt': 'Int. Acumulado',
+        'table.balance': 'Saldo',
+        'btn.next': 'Siguiente →',
+        'btn.back': '← Atrás',
+        'btn.calc': 'Calcular 📊',
+        'btn.modify': '← Modificar',
+        'btn.new': 'Nuevo cálculo',
+        'btn.export': '📄 Exportar PDF',
+        'result.subtitle': 'Préstamo de {amount} a {rate}% anual en {months} meses',
+        'print.title': '📊 Tabla de Amortización — Cuota Nivelada',
+        'print.footer': 'Generado con Calculadora de Cuota Nivelada'
+      },
+      en: {
+        'app.title': '📊 Level Payment Calculator',
+        'banner.webview': 'For a better experience ',
+        'banner.open': 'open in your browser ↗',
+        'banner.install': '📲 Install app on your device',
+        'step1.title': 'Loan Amount',
+        'step1.subtitle': 'Enter the total loan amount',
+        'step1.label': 'Amount',
+        'step1.hint': 'Example: 5000, 10000, 25000',
+        'step1.error': 'Enter an amount greater than 0',
+        'step2.title': 'Annual Interest Rate',
+        'step2.subtitle': 'Enter the annual interest rate for the loan',
+        'step2.label': 'Annual interest',
+        'step2.hint': 'Example: 8, 12.5, 18',
+        'step2.error': 'Enter a rate between 0.01 and 100',
+        'step3.title': 'Loan Term',
+        'step3.subtitle': 'Enter the number of months to repay',
+        'step3.label': 'Months',
+        'step3.suffix': 'months',
+        'step3.hint': 'Example: 12, 24, 36, 60, 120',
+        'step3.error': 'Enter between 1 and 600 months',
+        'step4.title': 'Result',
+        'result.monthly': 'Monthly payment',
+        'result.biweekly': 'Biweekly',
+        'result.amount': 'Loan amount',
+        'result.total': 'Total to pay',
+        'result.interest': 'Total interest',
+        'result.rateterm': 'Rate / Term',
+        'table.title': 'Amortization Schedule',
+        'table.period': '#',
+        'table.principal': 'Principal',
+        'table.monthlyInt': 'Interest',
+        'table.accumInt': 'Accum. Interest',
+        'table.balance': 'Balance',
+        'btn.next': 'Next →',
+        'btn.back': '← Back',
+        'btn.calc': 'Calculate 📊',
+        'btn.modify': '← Modify',
+        'btn.new': 'New calculation',
+        'btn.export': '📄 Export PDF',
+        'result.subtitle': 'Loan of {amount} at {rate}% annual over {months} months',
+        'print.title': '📊 Amortization Schedule — Level Payment',
+        'print.footer': 'Generated with Level Payment Calculator'
+      }
+    };
+
+    var currentLang = localStorage.getItem('calc-lang') || 'es';
+
+    function t(key) { return T[currentLang][key] || key; }
+
+    function applyTranslations() {
+      var els = document.querySelectorAll('[data-i18n]');
+      for (var i = 0; i < els.length; i++) {
+        var key = els[i].getAttribute('data-i18n');
+        els[i].textContent = t(key);
+      }
+      document.documentElement.lang = currentLang;
+      // Update lang toggle button text
+      document.getElementById('langToggle').textContent = currentLang === 'es' ? 'EN' : 'ES';
+      // Re-render result subtitle if on step 4
+      if (currentStep === 3 && lastCalcData) {
+        document.getElementById('resultSubtitle').textContent =
+          t('result.subtitle')
+            .replace('{amount}', formatMoney(lastCalcData.monto))
+            .replace('{rate}', lastCalcData.tasaAnual)
+            .replace('{months}', lastCalcData.periodos);
+        renderTable(lastCalcData.filas, lastCalcData.monto);
+        updatePrintMeta();
+      }
+    }
+
+    function updatePrintMeta() {
+      if (!lastCalcData) return;
+      document.getElementById('printTitle').textContent = t('print.title');
+      document.getElementById('printSubtitle').textContent =
+        t('result.subtitle')
+          .replace('{amount}', formatMoney(lastCalcData.monto))
+          .replace('{rate}', lastCalcData.tasaAnual)
+          .replace('{months}', lastCalcData.periodos);
+      document.getElementById('printFooter').textContent =
+        t('print.footer') + ' — ' + new Date().toLocaleDateString();
+    }
+
+    // =============================================
+    // THEME
+    // =============================================
+    var currentTheme = localStorage.getItem('calc-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    updateThemeButton();
+
+    function updateThemeButton() {
+      var btn = document.getElementById('themeToggle');
+      if (btn) btn.textContent = currentTheme === 'dark' ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      localStorage.setItem('calc-theme', currentTheme);
+      updateThemeButton();
+    }
+
+    // =============================================
+    // DOM REFS
+    // =============================================
+    var steps = [
+      document.getElementById('step1'),
+      document.getElementById('step2'),
+      document.getElementById('step3'),
+      document.getElementById('step4')
+    ];
+    var progressSteps = [
+      document.getElementById('ps1'),
+      document.getElementById('ps2'),
+      document.getElementById('ps3'),
+      document.getElementById('ps4')
+    ];
+    var progressLines = [
+      document.getElementById('pl1'),
+      document.getElementById('pl2'),
+      document.getElementById('pl3')
+    ];
+
+    var montoInput = document.getElementById('monto');
+    var interesInput = document.getElementById('interes');
+    var periodoInput = document.getElementById('periodo');
+
+    var btn1Next = document.getElementById('btn1Next');
+    var btn2Back = document.getElementById('btn2Back');
+    var btn2Next = document.getElementById('btn2Next');
+    var btn3Back = document.getElementById('btn3Back');
+    var btn3Next = document.getElementById('btn3Next');
+    var btn4Back = document.getElementById('btn4Back');
+    var btn4New = document.getElementById('btn4New');
+
+    var currentStep = 0;
+    var lastCalcData = null;
+
+    // =============================================
+    // NAVIGATION
+    // =============================================
+    function goToStep(n) {
+      steps[currentStep].classList.remove('active');
+      steps[n].classList.add('active');
+
+      progressSteps.forEach(function (ps, i) {
+        ps.classList.remove('active', 'done');
+        if (i < n) ps.classList.add('done');
+        else if (i === n) ps.classList.add('active');
+      });
+
+      progressLines.forEach(function (pl, i) {
+        pl.classList.toggle('done', i < n);
+      });
+
+      currentStep = n;
+
+      if (n < 3) {
+        var input = steps[n].querySelector('input');
+        if (input) setTimeout(function () { input.focus(); }, 100);
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =============================================
+    // VALIDATION
+    // =============================================
+    function validateMonto() {
+      var val = parseFloat(montoInput.value);
+      var valid = !isNaN(val) && val > 0;
+      btn1Next.disabled = !valid;
+      document.getElementById('montoError').classList.toggle('visible', montoInput.value !== '' && !valid);
+      return valid;
+    }
+
+    function validateInteres() {
+      var val = parseFloat(interesInput.value);
+      var valid = !isNaN(val) && val > 0 && val <= 100;
+      btn2Next.disabled = !valid;
+      document.getElementById('interesError').classList.toggle('visible', interesInput.value !== '' && !valid);
+      return valid;
+    }
+
+    function validatePeriodo() {
+      var val = parseInt(periodoInput.value, 10);
+      var valid = !isNaN(val) && val >= 1 && val <= 600;
+      btn3Next.disabled = !valid;
+      document.getElementById('periodoError').classList.toggle('visible', periodoInput.value !== '' && !valid);
+      return valid;
+    }
+
+    montoInput.addEventListener('input', validateMonto);
+    interesInput.addEventListener('input', validateInteres);
+    periodoInput.addEventListener('input', validatePeriodo);
+
+    montoInput.addEventListener('keydown', function (e) { if (e.key === 'Enter' && validateMonto()) goToStep(1); });
+    interesInput.addEventListener('keydown', function (e) { if (e.key === 'Enter' && validateInteres()) goToStep(2); });
+    periodoInput.addEventListener('keydown', function (e) { if (e.key === 'Enter' && validatePeriodo()) calcular(); });
+
+    // =============================================
+    // BUTTON EVENTS
+    // =============================================
+    btn1Next.addEventListener('click', function () { if (validateMonto()) goToStep(1); });
+    btn2Back.addEventListener('click', function () { goToStep(0); });
+    btn2Next.addEventListener('click', function () { if (validateInteres()) goToStep(2); });
+    btn3Back.addEventListener('click', function () { goToStep(1); });
+    btn3Next.addEventListener('click', function () { if (validatePeriodo()) calcular(); });
+    btn4Back.addEventListener('click', function () { goToStep(2); });
+    btn4New.addEventListener('click', function () {
+      montoInput.value = '';
+      interesInput.value = '';
+      periodoInput.value = '';
+      btn1Next.disabled = true;
+      btn2Next.disabled = true;
+      btn3Next.disabled = true;
+      lastCalcData = null;
+      goToStep(0);
+    });
+
+    document.getElementById('langToggle').addEventListener('click', function () {
+      currentLang = currentLang === 'es' ? 'en' : 'es';
+      localStorage.setItem('calc-lang', currentLang);
+      applyTranslations();
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+    document.getElementById('btnExport').addEventListener('click', function () {
+      updatePrintMeta();
+      window.print();
+    });
+
+    // =============================================
+    // CALCULATION
+    // =============================================
+    function calcular() {
+      var monto = parseFloat(montoInput.value);
+      var tasaAnual = parseFloat(interesInput.value);
+      var periodos = parseInt(periodoInput.value, 10);
+      var tasaMensual = tasaAnual / 100 / 12;
+
+      var factor = Math.pow(1 + tasaMensual, periodos);
+      var cuota = monto * (tasaMensual * factor) / (factor - 1);
+      cuota = Math.round(cuota * 100) / 100;
+
+      var cuotaQuincenal = Math.round((cuota / 2) * 100) / 100;
+
+      var saldo = monto;
+      var interesesAcumulados = 0;
+      var filas = [];
+
+      for (var i = 1; i <= periodos; i++) {
+        var interesMes = Math.round(saldo * tasaMensual * 100) / 100;
+        var abonoCapital = Math.round((cuota - interesMes) * 100) / 100;
+
+        if (i === periodos) {
+          abonoCapital = Math.round(saldo * 100) / 100;
+          interesMes = Math.round((cuota - abonoCapital) * 100) / 100;
+        }
+
+        interesesAcumulados = Math.round((interesesAcumulados + interesMes) * 100) / 100;
+        saldo = Math.round((saldo - abonoCapital) * 100) / 100;
+        if (i === periodos) saldo = 0;
+
+        filas.push({
+          periodo: i,
+          abonoCapital: abonoCapital,
+          interesMes: interesMes,
+          interesesAcum: interesesAcumulados,
+          saldo: saldo
+        });
+      }
+
+      var totalPagar = Math.round(cuota * periodos * 100) / 100;
+      var totalIntereses = Math.round((totalPagar - monto) * 100) / 100;
+
+      lastCalcData = { monto: monto, tasaAnual: tasaAnual, periodos: periodos, filas: filas };
+
+      document.getElementById('cuotaMensual').textContent = formatMoney(cuota);
+      document.getElementById('cuotaQuincenal').textContent = formatMoney(cuotaQuincenal);
+      document.getElementById('resumenMonto').textContent = formatMoney(monto);
+      document.getElementById('resumenTotal').textContent = formatMoney(totalPagar);
+      document.getElementById('resumenIntereses').textContent = formatMoney(totalIntereses);
+      document.getElementById('resumenTasa').textContent = tasaAnual + '% / ' + periodos + (currentLang === 'es' ? 'm' : 'mo');
+
+      document.getElementById('resultSubtitle').textContent =
+        t('result.subtitle')
+          .replace('{amount}', formatMoney(monto))
+          .replace('{rate}', tasaAnual)
+          .replace('{months}', periodos);
+
+      renderTable(filas, monto);
+      updatePrintMeta();
+      goToStep(3);
+    }
+
+    function renderTable(filas, monto) {
+      var html = '<table><thead><tr>';
+      html += '<th>' + t('table.period') + '</th>';
+      html += '<th>' + t('table.principal') + '</th>';
+      html += '<th>' + t('table.monthlyInt') + '</th>';
+      html += '<th>' + t('table.accumInt') + '</th>';
+      html += '<th>' + t('table.balance') + '</th>';
+      html += '</tr></thead><tbody>';
+      html += '<tr class="row-initial"><td>0</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>' + formatNum(monto) + '</td></tr>';
+
+      for (var j = 0; j < filas.length; j++) {
+        var f = filas[j];
+        html += '<tr><td>' + f.periodo + '</td>';
+        html += '<td>' + formatNum(f.abonoCapital) + '</td>';
+        html += '<td>' + formatNum(f.interesMes) + '</td>';
+        html += '<td>' + formatNum(f.interesesAcum) + '</td>';
+        html += '<td>' + formatNum(f.saldo) + '</td></tr>';
+      }
+
+      html += '</tbody></table>';
+      document.getElementById('tablaContainer').innerHTML = html;
+    }
+
+    // =============================================
+    // FORMATTING
+    // =============================================
+    function formatNum(n) {
+      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatMoney(n) {
+      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // =============================================
+    // WEBVIEW DETECTION
+    // =============================================
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/FBAN|FBAV|Instagram|WhatsApp|Snapchat|Line/i.test(ua)) {
+        document.getElementById('browserBanner').style.display = 'block';
+        document.getElementById('openInBrowser').addEventListener('click', function (e) {
+          e.preventDefault();
+          window.open(window.location.href, '_system');
+        });
+      }
+    })();
+
+    // =============================================
+    // PWA INSTALL
+    // =============================================
+    var deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      var ib = document.getElementById('installBanner');
+      ib.style.display = 'block';
+      ib.addEventListener('click', function () {
+        ib.style.display = 'none';
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
+      });
+    });
+
+    // =============================================
+    // SERVICE WORKER
+    // =============================================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+
+    // =============================================
+    // INIT
+    // =============================================
+    applyTranslations();
+
+  })();
+  </script>
+</body>
+</html>
